@@ -414,6 +414,7 @@ void inner_handler(void) {
 			/* is_file_open (0xa6)*/
 		if ((iregs.ax & 0xff) == 0xa6) {
 			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si));
+			iregs.flags &= ~1;
 			return;
 		}
 	}
