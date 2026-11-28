@@ -127,7 +127,7 @@ typedef struct {
 
 static open_action_exception_t open_exceptions[] = {
 	{ 0, 0, 2, 0, 1 },
-	{ 0, 0, 4, 0, 3 },	/* compatibility-read/deny none-read, MED 08/2004 */
+	{ 0, 0, 4, 0, 1 },
 	{ 2, 0, 0, 0, 2 },
 	{ 2, 0, 2, 0, 0 },
 	{ 2, 0, 4, 0, 0 },
@@ -141,8 +141,8 @@ static open_action_exception_t open_exceptions[] = {
 	{ 3, 2, 3, 1, 1 },
 	{ 3, 2, 4, 1, 0 },
 	{ 4, 0, 0, 0, 2 },
-	{ 4, 0, 0, 1, 0 },	/* deny none-read/compatibility-write */
-	{ 4, 0, 0, 2, 0 },	/* deny none-read/compatibility-read+write */
+	{ 4, 0, 0, 1, 2 },
+	{ 4, 0, 0, 2, 2 },
 	{ 4, 0, 2, 0, 0 },
 	{ 4, 0, 2, 1, 0 },
 	{ 4, 0, 2, 2, 0 },
