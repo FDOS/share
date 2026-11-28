@@ -277,7 +277,7 @@ static int lock_unlock
 	 unsigned long len,	/* length (in bytes) of region to lock or unlock */
 	 int unlock);		/* non-zero to unlock; zero to lock */
 
-static int is_file_open(char far *filename);
+static int is_file_open(char far *filename, unsigned *mode, unsigned *psp);
 
 	/* Multiplex interrupt handler */
 
@@ -413,7 +413,7 @@ void inner_handler(void) {
 
 			/* is_file_open (0xa6)*/
 		if ((iregs.ax & 0xff) == 0xa6) {
-			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si));
+			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si), &iregs.cx, &iregs.dx);
 			iregs.flags &= ~1;
 			return;
 		}
@@ -728,13 +728,19 @@ static int lock_unlock
 	}
 }
 
-static int is_file_open(char far *filename)
+static int is_file_open(char far *filename, unsigned *mode, unsigned *psp)
 {
 	int i;
 
 	for (i = 0; i < file_table_size; i++) {
-		if (fnmatches(filename, file_table[i].filename))
+		file_t *f = &file_table[i];
+		if (fnmatches(filename, f->filename)) {
+			if (mode)
+				*mode = ((unsigned)f->sharemode << 8) | f->openmode;
+			if (psp)
+				*psp = f->psp;
 			return 1;
+		}
 	}
 	return 0;
 }
