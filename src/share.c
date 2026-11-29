@@ -126,18 +126,23 @@ typedef struct {
 } open_action_exception_t;
 
 static open_action_exception_t open_exceptions[] = {
-	{ 0, 0, 2, 0, 3 },
-	{ 0, 0, 4, 0, 3 },	/* compatibility-read/deny none-read, MED 08/2004 */
-	{ 2, 0, 0, 0, 4 },
+	{ 0, 0, 2, 0, 1 },
+	{ 0, 0, 4, 0, 1 },
+	{ 2, 0, 0, 0, 2 },
 	{ 2, 0, 2, 0, 0 },
 	{ 2, 0, 4, 0, 0 },
+	{ 2, 1, 3, 0, 0 },
+	{ 2, 1, 4, 0, 0 },
+	{ 2, 2, 4, 0, 0 },
 	{ 3, 0, 2, 1, 0 },
 	{ 3, 0, 4, 1, 0 },
+	{ 3, 1, 3, 1, 0 },
 	{ 3, 1, 4, 1, 0 },
+	{ 3, 2, 3, 1, 1 },
 	{ 3, 2, 4, 1, 0 },
-	{ 4, 0, 0, 0, 4 },
-	{ 4, 0, 0, 1, 0 },	/* deny none-read/compatibility-write */
-	{ 4, 0, 0, 2, 0 },	/* deny none-read/compatibility-read+write */
+	{ 4, 0, 0, 0, 2 },
+	{ 4, 0, 0, 1, 2 },
+	{ 4, 0, 0, 2, 2 },
 	{ 4, 0, 2, 0, 0 },
 	{ 4, 0, 2, 1, 0 },
 	{ 4, 0, 2, 2, 0 },
@@ -277,7 +282,7 @@ static int lock_unlock
 	 unsigned long len,	/* length (in bytes) of region to lock or unlock */
 	 int unlock);		/* non-zero to unlock; zero to lock */
 
-static int is_file_open(char far *filename);
+static int is_file_open(char far *filename, unsigned *mode, unsigned *psp);
 
 	/* Multiplex interrupt handler */
 
@@ -413,7 +418,8 @@ void inner_handler(void) {
 
 			/* is_file_open (0xa6)*/
 		if ((iregs.ax & 0xff) == 0xa6) {
-			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si));
+			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si), &iregs.cx, &iregs.dx);
+			iregs.flags &= ~1;
 			return;
 		}
 	}
@@ -727,13 +733,19 @@ static int lock_unlock
 	}
 }
 
-static int is_file_open(char far *filename)
+static int is_file_open(char far *filename, unsigned *mode, unsigned *psp)
 {
 	int i;
 
 	for (i = 0; i < file_table_size; i++) {
-		if (fnmatches(filename, file_table[i].filename))
+		file_t *f = &file_table[i];
+		if (fnmatches(filename, f->filename)) {
+			if (mode)
+				*mode = ((unsigned)f->sharemode << 8) | f->openmode;
+			if (psp)
+				*psp = f->psp;
 			return 1;
+		}
 	}
 	return 0;
 }

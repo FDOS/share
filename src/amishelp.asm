@@ -1249,11 +1249,11 @@ iispentry i2F, 0, i2D
 	mov  [iregs.cx], CX
 	mov  [iregs.bx], BX
 	mov  [iregs.ax], AX
-	; don't need IP or CS or flags
-	; (flags weren't ever read or written,
-	;  and setting flags before iret is pointless.
-	;  setting them before chaining is minimally
-	;  more useful but not needed here.)
+	; copy the caller's flags from the iret frame into iregs.flags
+	mov  bp, sp
+	mov  bx, [bp + 4]		; frame: ip, cs, flags (bp addresses SS)
+	mov  [iregs.flags], bx
+	; don't need IP or CS
 
 	; setup stack
 	mov [old_ss], SS
@@ -1271,6 +1271,11 @@ iispentry i2F, 0, i2D
 	; restore stack
 	mov SS, [old_ss]
 	mov SP, [old_sp]
+
+	; write iregs.flags back into the iret frame
+	mov  bp, sp
+	mov  bx, [iregs.flags]
+	mov  [bp + 4], bx
 
 	; restore register input values
 	mov  BP, [iregs.bp]
