@@ -21,9 +21,11 @@
 
 s.text.resident ; start of s.text
 extern startup
-global entry	; entry point to pass to Watcom's WLINK
+global entry    ; entry point (Watcom START=entry, ld ENTRY(entry))
 entry:
-..start:		; entry in OBJ for implicit entry point for OptLink
+%ifidn __OUTPUT_FORMAT__, obj
+..start:        ; OMF start address: TLINK, OPTLINK, WLINK
+%endif
 jmp startup
 db "FD SHARE", 26,0
 

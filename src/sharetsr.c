@@ -97,8 +97,10 @@ static open_action_exception_t open_exceptions[] = {
 };
 #endif
 
-//file_t *file_table = NULL;
-//lock_t *lock_table = NULL;
+/*
+file_t *file_table = NULL;
+lock_t *lock_table = NULL;
+*/
 extern file_t *file_table RES_DATA;
 extern lock_t *lock_table RES_DATA;
 
@@ -162,10 +164,12 @@ static int is_file_open(char far *filename);
 	/* Multiplex interrupt handler */
 
 #if defined(__WATCOMC__)
-//#pragma aux iregs "_*"
-//#pragma aux (__borland) inner_handler
+/*
+#pragma aux iregs "_*"
+#pragma aux (__borland) inner_handler
+#pragma aux need_to_chain "_*"
+*/
 #pragma aux (__borland) critical_error
-//#pragma aux need_to_chain "_*"
 #endif
 
 

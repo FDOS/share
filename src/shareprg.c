@@ -25,7 +25,9 @@ void keep(unsigned retcode, unsigned paras);
 extern unsigned _psp;
 
 #if defined(__GNUC__)
-//#define setvect(x, y) setvect(x, (__libi86_isr_t)y)
+/*
+#define setvect(x, y) setvect(x, (__libi86_isr_t)y)
+*/
 #endif
 
 #if !(defined(__TURBOC__) || defined(__WATCOMC__) || defined(__GNUC__))
@@ -41,7 +43,10 @@ void *malloc(size_t size)NON_RES_TEXT;
 /* string.h */
 char * strchr(const char *str, int c) NON_RES_TEXT;
 void * memset(void *p, int val, size_t size);
-//void * memclr(void *p, size_t size);  /* #define memclr(p, size) memset(p, 0, size) */
+/*
+void * memclr(void *p, size_t size);  
+#define memclr(p, size) memset(p, 0, size)
+*/
 
 
 		/* ------------- PROTOTYPES ------------- */
@@ -424,7 +429,7 @@ int main(int argc, char **argv) {
 		return 5;
 	}
 
-	top_of_tsr += 4; // Add 64 bytes for stack
+	top_of_tsr += 4; /* Add 64 bytes for stack */
 	top_of_stack = (top_of_tsr << 4);
 
 	if (FP_SEG(getvect(0x2D)) == 0
@@ -461,7 +466,7 @@ int main(int argc, char **argv) {
 	/* disable(); */
 	i2D_next = getvect(0x2D);
 #if defined(__WATCOMC__)
-//	PRINTF("cs=ds=_psp=%04x : i2D_handler=%04x\n", _psp, FP_OFF((void near *)i2D_handler));
+/*	PRINTF("cs=ds=_psp=%04x : i2D_handler=%04x\n", _psp, FP_OFF((void near *)i2D_handler)); */
 	/* Note: in tiny memory model, _psp == cs == ds, but in exe it's _psp+0x10 *** */
 	setvect(0x2D, MK_FP(_psp+0x10, FP_OFF((void near *)i2D_handler)));
 #else
@@ -486,7 +491,7 @@ int main(int argc, char **argv) {
 		(void)displaystatus(amisnum);
 	}
 
-	{ // debug
+	{ /* debug check */
 		installed = (impx_install_check(MUX_INT_NO, MULTIPLEX_ID) & 0xff) == 0xff;
 		Tprintf("Share installed status = %i\n", installed);
 	}

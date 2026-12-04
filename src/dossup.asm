@@ -328,16 +328,24 @@ __U4D:
 
 
 %ifdef __TURBOC__
-global N_LXMUL@
 
 %include "lmul.inc"
+
+global N_LXMUL@
 N_LXMUL@:
 	LMUL
 
+global LXMUL@ ; Turbo C 2.01: far helpers in every model
+LXMUL@:
+	call N_LXMUL@
+	retf
 
-global N_LUMOD@, N_LUDIV@
+
 %include "ldivmodu.inc"
 	
+global N_LUMOD@, N_LUDIV@
+global LUDIV@, LUMOD@ ; Turbo C 2.01: far helpers in every model
+
 ; N_* are near version, we adjust stack so can far return cs:xx
 ; F_* are far version, leave asis
 N_LDIV@:
@@ -402,24 +410,27 @@ F_LUMOD@:
 
 
 %ifdef gcc
-%macro ULONG_HELPERS 1
-global %1udivsi3
-%1udivsi3:      call %1ldivmodu
-                ret 8
-
-global %1umodsi3
-%1umodsi3:      call %1ldivmodu
+%define STDCALL                     ; LDIVMODU loads (a, b) from [bp+10..16] and has no ret
+%include "ldivmodu.inc"
+global ___udivsi3, ___umodsi3       ; gcc cdecl: (a, b) on the stack, caller pops
+___umodsi3:     push bp             ; re-push arguments so match  expected stack offsets
+                mov bp, sp
+                push word [bp+10]   ; b hi
+                push word [bp+8]    ; b lo
+                push word [bp+6]    ; a hi
+                push word [bp+4]    ; a lo
+                call ___udivsi3
+                add sp, 8
+                mov ax, bx          ; remainder cx:bx -> dx:ax
                 mov dx, cx
-                mov ax, bx
-                ret 8
-
-%1ldivmodu:     LDIVMODU
-
-global %1ashlsi3
-%1ashlsi3:      LSHLU
-
-global %1lshrsi3
-%1lshrsi3:      LSHRU
-%endmacro
-                ULONG_HELPERS ___
+                pop bp
+                ret
+___udivsi3:     push di             ; 3 words + near return = the 8 bytes STDCALL expects
+                push si             ; (Turbo C: far return + si + di)
+                push bp
+                LDIVMODU            ; inline: dx:ax quotient, cx:bx remainder
+                pop bp
+                pop si
+                pop di
+                ret
 %endif

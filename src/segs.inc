@@ -48,8 +48,9 @@ group DGROUP _TEXT CONST CONST2 STRINGS _DATA _BSS STACK
 
 ; we use Watcom register passing argument convention
 %define WATCALL
+
 ; external functions are wrapped in _(name) to prepend/append _ as appropriate for compiler
-%define _(name) name %+ _
+%define _(name) name %+ _    ; default Watcom calling with trailing underscore
 
 %ifdef UNUSED
 %macro _extern 1
@@ -91,20 +92,23 @@ group DGROUP _TEXT CONST CONST2 STRINGS _DATA _BSS STACK
 %define s.stack section STACK
 
 ; external functions are wrapped in _(name) to prepend/append _ as appropriate for compiler
-%define _(name) _ %+ name
+%define _(name) _ %+ name    ; Borland/Turbo C, gcc -fleading-underscore: _name
+
 %endif
 
 
 %ifdef gcc
 %define s.text.resident section .text
 %define s.text section .text
+%define s.const section .rodata
 %define s.data section .data
 %define s.data.resident section .text
 %define s.bss section .bss nobits
 %define s.stack section .stack nobits
 
 ; external functions are wrapped in _(name) to prepend/append _ as appropriate for compiler
-%define _(name) name
+%define _(name) _ %+ name    ; Borland/Turbo C, gcc -fleading-underscore: _name
+
 %endif
 
 
@@ -112,7 +116,6 @@ group DGROUP _TEXT CONST CONST2 STRINGS _DATA _BSS STACK
 ; assume C calling convention with arguments passed on stack right to left
 %define STACKCALL
 %endif
-
 
 ; default to resident TEXT segment - avoids duplicate warnings with struc/endstruc prior to a segment declaration
 s.text.resident

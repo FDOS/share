@@ -22,6 +22,8 @@ typedef unsigned size_t;
 
 #define __attribute__(x)
 
+#define NULL 0
+
 #elif defined(__GNUC__)
 /* all static resident data is placed in .text segment, with stack and allocated memory overlapping .text.startup */
 #define RES_DATA __attribute__((section(".text")))
@@ -32,13 +34,15 @@ typedef unsigned size_t;
 #define NON_RES_BSS __attribute__((section(".bss.startup")))
 
 #define far __far
+#define near
+
+#include <stdint.h>
+#include <stddef.h>
 
 #else
 #error "This software must be compiled with TurboC, TurboC++, Open Watcom, or Gcc-ia16"
 #endif
 
-
-#define NULL 0
 
 
 /* merge an unsigned 32 bit value from its two unsigned 16 bit halves */

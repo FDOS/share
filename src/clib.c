@@ -164,7 +164,7 @@ long atol(const char *s) {
 }
 
 
-// used by kitten
+/* used by kitten */
 
 char *getenv(char *s) {return NULL;}
 

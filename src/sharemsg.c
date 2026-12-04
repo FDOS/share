@@ -7,7 +7,7 @@
 #include "share.h"
 
 #include "tnyprntf.h"
-//extern int PRINTF(char *s, ...);
+/* extern int PRINTF(char *s, ...); */
 
 #if 0
 #include "kitten.h"
