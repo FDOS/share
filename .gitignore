@@ -1,3 +1,7 @@
 *.sym
 *.lst
 *.com
+*.obj
+*.o
+*.map
+*.exe

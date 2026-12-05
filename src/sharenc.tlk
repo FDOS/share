@@ -1,0 +1,4 @@
+/c /m startup.obj amisstub.obj sharetsr.obj dossup.obj clib.obj amishelp.obj+
+shareprg.obj tnyprntf.obj sharemsg.obj
+share.com
+share.map

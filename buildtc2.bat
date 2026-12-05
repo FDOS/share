@@ -1,1 +1,1 @@
-build tcc2 d:\tc201 d:\djgpp\bin\make.exe
+build tcc2 D:\DEVELOP\TURBOC\TC201 D:\DEVELOP\DJGPP\bin\make.exe

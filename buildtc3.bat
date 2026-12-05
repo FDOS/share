@@ -1,1 +1,1 @@
-build tcc3 d:\tc30 d:\djgpp\bin\make.exe
+build tcc3 D:\DEVELOP\TURBOC\TC30 D:\DEVELOP\DJGPP\bin\make.exe

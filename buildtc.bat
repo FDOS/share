@@ -1,1 +1,1 @@
-build tcc2 d:/tc201 d:\make-3.71\make  
+build tcc2 D:/DEVELOP/TURBOC/TC201 D:\DEVELOP\TOOLS\MAKE371\make  

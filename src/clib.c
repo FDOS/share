@@ -1,3 +1,7 @@
+/* 
+  Minimal c runtime library works with dossup.asm
+ */
+
 #define NULL 0
 typedef unsigned size_t;
 
@@ -12,7 +16,6 @@ intdos
 
 int _argc = 0;
 extern char * _heap;
-extern char * _environ;
 extern char sstack;
 
 #ifdef __TURBOC__
@@ -89,9 +92,11 @@ int _cstart(void)
 }
 
 
-int strlen(char *s) 
+#ifndef NOCATS
+/* used by kitten only, see <string.h> */
+size_t strlen(const char *s) 
 {
-  int i = 0;
+  register int i = 0;
 
   while (*s++)
     i++;
@@ -99,34 +104,33 @@ int strlen(char *s)
   return i;
 }
 
-void * memcpy(void * src, void * dst, size_t len) 
+void * memcpy(void * dst, const void * src, size_t len) 
 {
-  int i;
-  register char *s, *d;
-  for (i = 0, s=(char *)src, d=(char *)dst; i < len; i++, s++, d++)
+  register const char *s = (const char *)src;
+  register char *d = (char *)dst;
+  while (len--)
+    *d++ = *s++;
+  return dst;
+}
+
+char * strcpy(char * dst, const char * src) 
+{
+  register char *d;
+  for (d = dst; *src; src++, d++)
   {
-    *d = *s;
+    *d = *src;
   }
-  
+  *d = *src;
+
   return dst;
 }
 
-char * strcpy(char * src, char * dst) 
+char * strcat(char * dst, const char * src) 
 {
-  for ( ; *src; src++, dst++)
-  {
-    *dst = *src;
-  }
-  *dst = *src;
-
+  strcpy(dst + strlen(dst), src);
   return dst;
 }
-
-char * strcat(char * src, char * dst) 
-{
-  strcpy(src, dst+strlen(dst));
-  return dst;
-}
+#endif /* NOCATS */
 
 /* returns pointer to first match to c or NULL if not in str */
 char * strchr(const char *str, int c) {
@@ -163,10 +167,52 @@ long atol(const char *s) {
 	return val;
 }
 
+#ifndef NOCATS
+/* kitten uses environment variables LANG and NLSPATH to find catalog file */
 
-/* used by kitten */
+/* segment of the environment block, saved from PSP:2Ch by startup (dossup.asm) */
+extern unsigned _environ;
 
-char *getenv(char *s) {return NULL;}
+#ifdef __GNUC__
+#define far __far
+#endif
 
-int read(int fileno, int count, int block_size) { return 0; }
-int write() {return 0;}
+/* the block is in its own segment, so the value is copied to a near buffer,
+   valid until the next call (kitten copies LANG before it asks for NLSPATH) */
+static char envvalue[128];
+
+/* returns the value of environment variable name or NULL if not set; the
+   block is a series of ASCIIZ "NAME=value" strings ended by an empty one.
+   Names are compared as given (COMMAND.COM stores them in upper case).
+   Only valid before free_environment() releases the block. */
+char *getenv(const char *name)
+{
+	const char far *envptr;
+	const char *n;
+	size_t i;
+
+	/* safety check, if empty return not found */
+	if (!_environ || (name == NULL) || !*name)
+		return NULL;
+
+	for (envptr = (const char far *)((unsigned long)_environ << 16); *envptr; )
+	{
+		/* compare name with the text before the '=' */
+		for (n = name; *n && (*envptr == *n); n++, envptr++)
+			;
+		/* was a match found */
+		if ((*n == '\0') && (*envptr == '='))
+		{
+			/* yes, then return [truncated] copy of its value */
+			for (envptr++, i = 0; *envptr && (i < sizeof(envvalue) - 1); envptr++, i++)
+				envvalue[i] = *envptr;
+			envvalue[i] = '\0';
+			return envvalue;
+		}
+		/* skip rest of this string, including its '\0' */
+		while (*envptr++) {}
+	}
+
+	return NULL;
+}
+#endif

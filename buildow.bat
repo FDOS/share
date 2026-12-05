@@ -1,1 +1,1 @@
-build ow D:\ow19 gmake 
+build ow D:\DEVELOP\WATCOM\OW19 gmake 

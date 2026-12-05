@@ -9,14 +9,9 @@
 #include "tnyprntf.h"
 /* extern int PRINTF(char *s, ...); */
 
-#if 0
+/* NLS: kitten message catalogs; with NOCATS defined (make NOCATS=1),
+   kitten.h maps catopen, catgets, catclose to the built-in English text */
 #include "kitten.h"
-#else
-	typedef int nl_catd;
-	#define catopen(name, x) 0
-	#define catgets(cat, set, msg, str) str
-	#define catclose(cat)
-#endif
 
 char * strchr(const char *str, int c) NON_RES_TEXT;
 

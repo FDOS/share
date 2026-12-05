@@ -254,10 +254,10 @@ _(freemem):
 	stc
 	int 0x21
 	; ax = error code
-	pop es
 	jc .error
 	xor ax, ax
 .error:	
+	pop es
 	retn
 
 global _(close)
@@ -275,26 +275,33 @@ _(close):
 	mov ah, 0x3e
 	stc
 	int 0x21
-	pop bx
 	jc .error
 	xor ax, ax
 .error:
+	pop bx
 	retn
 	
 global _(open)
 _(open):
 ;int open(const char *filename, int mode, ... );
-	; for WATCALL on entry al=access & sharing modes, move bx=filename to ds:dx
+	; only supports opening an existing file (not creating/truncating),
+	; uses DOS int 21h function 3Dh, input DS:DX far pointer to filename,
+	; AL = access mode (0 read, 1 write, and 2 read/write) OR'd with share
+	; mode (bits 4-6) OR'd with no-inherit flag (bit 7) and returns the
+	; For compatibility, we ignore all but low read/write portion of mode
+	; DOS handle in AX
+	; open is variadic, so its arguments are on the stack for every compiler
 	push dx
-%ifdef STACKCALL
 	push bp
 	mov bp, sp
-	mov ax, bp[6]
-	mov dx, bp[8]
+	mov dx, bp[6]	; filename
+	mov ax, bp[8]	; mode
 	pop bp
-%else ; WATCALL
-	mov dx, bx
-%endif
+	; mode holds the caller's <fcntl.h> O_* flags
+%ifdef __TURBOC__	; Borland/Turbo C use bit flags
+	shr al, 1		; O_RDONLY = 1 >> 0, O_WRONLY = 2 >> 1, O_RDWR = 4 >> 2
+%endif	 ; all other compilers use same values as DOS for read/write mode
+	and al, 0x03	; ignore other flags passed in
 	mov ah, 0x3d
 	int 0x21
 	; ax = file handle if carry clear, else error code
@@ -304,7 +311,60 @@ _(open):
 .error:
 	mov ax, -1
 	retn
-	
+
+%ifndef NOCATS
+; read/write for kitten (NLS message catalogs), not needed with NOCATS
+
+global _(read)
+_(read):
+;int read(int fileno, void *buffer, unsigned count);
+	; returns bytes read (0 at end of file) or -1
+	push bx
+	push cx
+	push dx
+
+%ifndef STACKCALL
+	push ax
+%endif
+	mov ah, 0x3f	; DOS read: BX handle, CX count, DS:DX buffer
+rdwrt_common:
+
+%ifdef STACKCALL
+	push bp
+	mov bp, sp
+	mov bx, bp[10]	; fileno
+	mov dx, bp[12]	; buffer
+	mov cx, bp[14]	; count
+	pop bp
+%else ; WATCALL: ax = fileno, dx = buffer, bx = count
+	mov cx, bx
+	pop bx		; mov bx, ax
+%endif
+	int 0x21
+	jnc .done
+	mov ax, -1
+.done:
+	pop dx
+	pop cx
+	pop bx
+	retn
+
+global _(write)
+_(write):
+;int write(int fileno, const void *buffer, unsigned count);
+	; returns bytes written or -1
+	push bx
+	push cx
+	push dx
+
+%ifndef STACKCALL
+	push ax
+%endif
+	mov ah, 0x40	; DOS write: BX handle, CX count, DS:DX buffer
+	jmp rdwrt_common
+
+%endif ; NOCATS
+
 
 ; implicit functions called by compiler to help with basic mathematical operations
 

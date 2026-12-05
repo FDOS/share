@@ -1,0 +1,7 @@
+# WLINK directives for SHARE (src\Makefile, COMPILER=ow): an MZ executable
+# named share.com, startup first, no runtime library
+system dos
+name share.com
+option quiet, map, NODEFAULTLIBS, start=entry
+file startup, amisstub, sharetsr, dossup, clib, amishelp, shareprg, tnyprntf, kitten, sharemsg
+order clname CODE segment _RTEXT clname DATA clname BSS
