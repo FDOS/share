@@ -81,12 +81,14 @@ int _cstart(void)
 	*p = '\0';
 	_argc = i;
 	
+#ifdef DEBUG
 	Tprintf("argc = %i\n", _argc);
-	Tprintf("cmdling=[%s]\n", cmdline);
+	Tprintf("cmdline=[%s]\n", cmdline);
 	for (i = 0; i < _argc; i++)
 	{
 		Tprintf("argv[%i]=[%s]\n", i, argv[i]);
 	}
+#endif
 	
 	return main(_argc, argv);
 }

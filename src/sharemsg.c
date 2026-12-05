@@ -33,18 +33,18 @@ static nl_catd cat NON_RES_BSS;    /* handle for localized messages (catalog) */
 
 /* help, status, and error messages, see cats for translations */
 /* NOTE: order here matters, update defines in share.h if changes!!! */
-static const char *messages[] NON_RES_RODATA = {
-/* usage messages, set 0 */
-	"%s [/F:space] [/L:locks]\n",
-	"%s [/F:space] [/L:locks] [/U] [/S] [/O] [/D] [/E]\n",
-	"  /F:space   Allocates file space (in bytes) for file-sharing information.\n",
-	"  /L:locks   Sets the number of files that can be locked at one time.\n",
-	"  /U         Uninstall a resident instance.\n",
-	"  /S         Show patch status and table sizes.\n",
-	"  /O         Only operate if already resident, do not install.\n",
-	"  /D         Disable a resident instance.\n",
-	"  /E         Enable a resident instance. (Default.)\n",
-	"Installs file-sharing and locking capabilities on your hard disk.\n",
+static const char * const messages[] NON_RES_RODATA = {
+/* usage messages, set 0: in catalog (key) order; usage() prints them in display order */
+	/* 0.0 */ "Installs file-sharing and locking capabilities on your hard disk.\n",
+	/* 0.1 */ "  /F:space   Allocates file space (in bytes) for file-sharing information.\n",
+	/* 0.2 */ "  /L:locks   Sets the number of files that can be locked at one time.\n",
+	/* 0.3 */ "%s [/F:space] [/L:locks]\n",  /* unused: usage line of old builds without /U../E */
+	/* 0.4 */ "%s [/F:space] [/L:locks] [/U] [/S] [/O] [/D] [/E]\n",
+	/* 0.5 */ "  /U         Uninstall a resident instance.\n",
+	/* 0.6 */ "  /S         Show patch status and table sizes.\n",
+	/* 0.7 */ "  /O         Only operate if already resident, do not install.\n",
+	/* 0.8 */ "  /D         Disable a resident instance.\n",
+	/* 0.9 */ "  /E         Enable a resident instance. (Default.)\n",
 
 /* program/error messages, set 1*/
 	/* MSG_badparams */ "%s: parameter out of range!\n",
@@ -116,11 +116,15 @@ void cleanup_messages(void) {
 }
 
 
+/* catalog keys (set 0) of the usage lines after the first, in display order */
+static const unsigned char usage_order[] NON_RES_RODATA = { 1, 2, 5, 6, 7, 8, 9 };
+
 void usage(void) {
-	int i;
-	PRINTF(catgets(cat, 0, 1, messages[MSG_USAGE_START+1]), progname);
-	for (i = MSG_USAGE_START+2; i < MSG_PROGRAM_START; i++)
-		PRINTF(catgets(cat, 0, i, messages[MSG_USAGE_START+i]));
+	unsigned i;
+	PRINTF(catgets(cat, 0, 4, messages[MSG_USAGE_START+4]), progname);
+	for (i = 0; i < sizeof(usage_order); i++)
+		PRINTF(catgets(cat, 0, usage_order[i], messages[MSG_USAGE_START+usage_order[i]]));
+	PRINTF("\n%s", catgets(cat, 0, 0, messages[MSG_USAGE_START+0]));
 }
 
 void bad_params(void) {

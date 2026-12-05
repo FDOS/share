@@ -8,6 +8,7 @@
 #   ow    Open Watcom (wcc, wlink)
 # build.sh (gcc, dosemu) and build.bat (DOS, Windows) set COMPILER, PATH and
 # UPXARGS.  The tools can be overridden: make COMPILER=tcc3 CC=... LD=...
+# DEBUG=1 adds debug information and share's development output (-DDEBUG).
 # NOCATS=1 builds without NLS (no kitten: English messages only); make
 # clean first when switching, as the objects don't depend on it.
 #
@@ -30,6 +31,9 @@ CINC=-I../kitten -I../tnyprntf
 # reads its catalog with share's own open/read/close (dossup.asm, clib.c)
 CDEFS=-DTNYPRNTF_EXTERNAL_WRITECHAR -DKITTEN_EXTERNAL_IO
 NASMDEFS=
+ifeq "$(DEBUG)" "1"
+CDEFS+=-DDEBUG
+endif
 ifeq "$(NOCATS)" "1"
 CDEFS+=-DNOCATS
 NASMDEFS=-DNOCATS

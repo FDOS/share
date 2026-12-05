@@ -11,16 +11,16 @@ messages dw .s0_0,.s0_1,.s0_2,.s0_3,.s0_4,.s0_5,.s0_6,.s0_7,.s0_8,.s0_9, \
 			.s2_0,.s2_1,.s2_2,.s2_3,.s2_4,.s2_5,.s2_6,.s2_7,.s2_8,.s2_9
 
 ; /* usage messages, set 0 */
-.s0_0 db	`%s [/F:space] [/L:locks]\n`, 0
-.s0_1 db	`%s [/F:space] [/L:locks] [/U] [/S] [/O] [/D] [/E]\n`, 0
-.s0_2 db	`  /F:space   Allocates file space (in bytes) for file-sharing information.\n`, 0
-.s0_3 db	`  /L:locks   Sets the number of files that can be locked at one time.\n`, 0
-.s0_4 db	`  /U         Uninstall a resident instance.\n`, 0
-.s0_5 db	`  /S         Show patch status and table sizes.\n`, 0
-.s0_6 db	`  /O         Only operate if already resident, do not install.\n`, 0
-.s0_7 db	`  /D         Disable a resident instance.\n`, 0
-.s0_8 db	`  /E         Enable a resident instance. (Default.)\n`, 0
-.s0_9 db	`Installs file-sharing and locking capabilities on your hard disk.\n`, 0
+.s0_0 db	`Installs file-sharing and locking capabilities on your hard disk.\n`, 0
+.s0_1 db	`  /F:space   Allocates file space (in bytes) for file-sharing information.\n`, 0
+.s0_2 db	`  /L:locks   Sets the number of files that can be locked at one time.\n`, 0
+.s0_3 db	`%s [/F:space] [/L:locks]\n`, 0
+.s0_4 db	`%s [/F:space] [/L:locks] [/U] [/S] [/O] [/D] [/E]\n`, 0
+.s0_5 db	`  /U         Uninstall a resident instance.\n`, 0
+.s0_6 db	`  /S         Show patch status and table sizes.\n`, 0
+.s0_7 db	`  /O         Only operate if already resident, do not install.\n`, 0
+.s0_8 db	`  /D         Disable a resident instance.\n`, 0
+.s0_9 db	`  /E         Enable a resident instance. (Default.)\n`, 0
 
 ; /* program/error messages, set 1*/
 .s1_0 db    `%s: parameter out of range!\n`, 0 			; MSG_badparams

@@ -26,11 +26,10 @@ ECHO Note: ensure NASM and UPX are in your path, optionally make in C:\bin
 goto end
 
 :clean
-%MAKE% -C src RM=del clean
-goto end
-
 :clobber
-%MAKE% -C src RM=del clobber
+rem del is built into the shell: GNU make for Windows must run it with cmd
+IF "%OS%"=="Windows_NT" %MAKE% -C src SHELL=cmd.exe RM=del %1
+IF NOT "%OS%"=="Windows_NT" %MAKE% -C src RM=del %1
 goto end
 
 :tcc2

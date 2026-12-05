@@ -240,11 +240,15 @@ int main(int argc, char **argv) {
 	
 		/* See if the TSR is already installed. */
 	/* disable(); */	/* no multitasking, so don't worry */
+#ifdef DEBUG
 	Tprintf(" --- \n");
 	Tprintf("Int 0x2f at %p\n", getvect(MUX_INT_NO));
+#endif
 	if ( (FP_SEG(getvect(MUX_INT_NO)) != 0) && (FP_OFF(getvect(MUX_INT_NO)) != 0xFFFF) ) {
 		installed = (impx_install_check(MUX_INT_NO, MULTIPLEX_ID) & 0xff) == 0xff;
+#ifdef DEBUG
 		Tprintf("Share installed status = %i\n", installed);
+#endif
 	} /* else { enable(); } */
 
 		/* Process command line arguments.  Bail if errors. */
@@ -438,9 +442,10 @@ int main(int argc, char **argv) {
 		return 5;
 	}
 
-	/* debug message */
+#ifdef DEBUG
 	Tprintf("Keeping %u paragraphs (%u bytes) at %p\n", top_of_tsr, top_of_tsr*16, MK_FP(_psp, 0));
 	Tprintf("Int 0x2f at %p\n", MK_FP(_psp+0x10, FP_OFF((void near *)handler2f)));
+#endif
 
 	/* following code adapted from Ralf Brown's FINDTSR.C
 	 * of 1992-09-12, Public Domain */
@@ -491,10 +496,12 @@ int main(int argc, char **argv) {
 		(void)displaystatus(amisnum);
 	}
 
+#ifdef DEBUG
 	{ /* debug check */
 		installed = (impx_install_check(MUX_INT_NO, MULTIPLEX_ID) & 0xff) == 0xff;
 		Tprintf("Share installed status = %i\n", installed);
 	}
+#endif
 
 
 		/* Any access to environment variables must */
