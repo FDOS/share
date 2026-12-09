@@ -6,16 +6,6 @@
 
 #include "share.h"
 
-#if defined (__WATCOMC__)
-#if 0
-#pragma aux getvect "_*"
-#pragma aux setvect "_*"
-#pragma aux freemem "_*"
-#pragma aux close "_*"
-#pragma aux keep "_*"
-#endif
-#endif
-
 void far * getvect(unsigned char intno);
 void setvect(unsigned char intno, void far * vector);
 unsigned freemem(unsigned seg);
@@ -23,12 +13,6 @@ void close(unsigned fileno);
 void keep(unsigned retcode, unsigned paras);
 
 extern unsigned _psp;
-
-#if defined(__GNUC__)
-/*
-#define setvect(x, y) setvect(x, (__libi86_isr_t)y)
-*/
-#endif
 
 #if !(defined(__TURBOC__) || defined(__WATCOMC__) || defined(__GNUC__))
 #error "This software must be compiled with Open Watcom, Borland/Turbo C/C++ or Gcc-ia16"
@@ -78,6 +62,7 @@ int main(int argc, char **argv) NON_RES_TEXT;
 #pragma aux (__cdecl) asm_enable
 #pragma aux (__cdecl) asm_disable
 #pragma aux (__cdecl) asm_init
+#pragma aux (__cdecl) asm_compat
 
 #pragma aux (__cdecl) asm_get_status
 
@@ -102,6 +87,10 @@ extern uint16_t asm_uninstall(uint16_t mpx) NON_RES_TEXT;
 extern uint16_t asm_enable(uint16_t mpx) NON_RES_TEXT;
 extern uint16_t asm_disable(uint16_t mpx) NON_RES_TEXT;
 extern uint16_t asm_init(void) NON_RES_TEXT;
+/* get/set dos6_compat setting, always returns prior value or 0xFFFF (-1)
+   if unsupported (older versions of share); use 0xFFFF (-1) to skip
+   updating value (just return current setting) */
+extern uint16_t asm_compat(uint16_t mpx, uint16_t dos6) NON_RES_TEXT;
 
 /* int 2F and 2D multiplex and AMIS install check, sets AH=id and AL=0 */
 extern uint16_t impx_install_check(uint16_t int_no, uint16_t multiplex_id) NON_RES_TEXT;
@@ -228,6 +217,7 @@ int main(int argc, char **argv) {
 	int installed = 0;
 	int uninstallrequested = 0, statusrequested = 0, onlyoptions = 0;
 	int enablerequested = 0, disablerequested = 0;
+	int compatrequested = 0;
 	unsigned i;
 	unsigned short top_of_tsr;
 	uint16_t rc;
@@ -318,6 +308,26 @@ int main(int argc, char **argv) {
 				return 3;
 			}
 			break;
+		case 'c':
+		case 'C':
+			/* stricter if 2-6, else 7+ default relaxed rules */
+			arg++;
+			if (*arg == '\0') {
+				compatrequested = 1;  
+				dos6_compat = 1;      /* use stricter rules */
+			} else {
+				if (*arg == ':') {
+					arg++;
+					if ((*arg >= '2') && (*arg <= '8') && (*(arg+1) == '\0')) {
+						compatrequested = 1;
+						dos6_compat = (*arg <= '6') ? 1 : 0;
+						break;
+					}
+				}
+				bad_params();
+				return 3;
+			}
+			break;	
 		}
 	}
 
@@ -363,46 +373,52 @@ int main(int argc, char **argv) {
 	}
 
 	if (installed || (mpx & 0xFF00) == 0) {
-		if ((mpx & 0xFF00) == 0 && (s.enable & 1) == 0) {
-			/* Found and is disabled. */
-			if (statusrequested || disablerequested) {
-				print_program_message(MSG_isinstalleddisabled);
-			} else {
-				if (! asm_enable(mpx)) {
-					print_program_message(MSG_enabled);
-				} else {
-					print_program_message(MSG_cannotenable);
-				}
-				asm_get_status(mpx, &s);
+		if ((mpx & 0xFF00) == 0) {
+			/* update resident setting if already installed */
+			if (compatrequested) {
+				(void)asm_compat(mpx, dos6_compat);
 			}
-		} else if ((mpx & 0xFF00) == 0) {
-			/* Found and is enabled. */
-			if (statusrequested || enablerequested) {
-				print_program_message(MSG_isinstalled);
-			} else if (disablerequested) {
-				if (2 == s.patchstatus) {
-					share_installed = MK_FP(FP_SEG(getvect(0x31)), s.patchoffset);
-					priorflag = *share_installed;
-				}
-				if (! asm_disable(mpx)) {
-					print_program_message(MSG_disabled);
-					if (2 == s.patchstatus) {
-						if (*share_installed) {
-							*share_installed = 0;
-						}
-						if (priorflag) {
-							print_status_message(MSG_patched);
-						}
+			if ((s.enable & 1) == 0) {
+				/* Found and is disabled. */
+				if (statusrequested || disablerequested) {
+					print_program_message(MSG_isinstalleddisabled);
+				} else {
+					if (! asm_enable(mpx)) {
+						print_program_message(MSG_enabled);
+					} else {
+						print_program_message(MSG_cannotenable);
 					}
-				} else {
-					print_program_message(MSG_cannotdisable);
+					asm_get_status(mpx, &s);
 				}
-				asm_get_status(mpx, &s);
 			} else {
-				if (onlyoptions) {
+				/* Found and is enabled. */
+				if (statusrequested || enablerequested) {
 					print_program_message(MSG_isinstalled);
+				} else if (disablerequested) {
+					if (2 == s.patchstatus) {
+						share_installed = MK_FP(FP_SEG(getvect(0x31)), s.patchoffset);
+						priorflag = *share_installed;
+					}
+					if (! asm_disable(mpx)) {
+						print_program_message(MSG_disabled);
+						if (2 == s.patchstatus) {
+							if (*share_installed) {
+								*share_installed = 0;
+							}
+							if (priorflag) {
+								print_status_message(MSG_patched);
+							}
+						}
+					} else {
+						print_program_message(MSG_cannotdisable);
+					}
+					asm_get_status(mpx, &s);
 				} else {
-					print_program_message(MSG_alreadyinstalled);
+					if (onlyoptions) {
+						print_program_message(MSG_isinstalled);
+					} else {
+						print_program_message(MSG_alreadyinstalled);
+					}
 				}
 			}
 		} else {

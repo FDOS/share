@@ -13,13 +13,6 @@ void * memclr(void *p, size_t size);  /* #define memclr(p, size) memset(p, 0, si
 void keep(unsigned retcode, unsigned paras);
 
 
-/*
-#if (__WATCOMC__)
-#pragma data_seg ( _TEXT, CODE )
-#endif
-*/
-
-
 		/* ------------- TYPEDEFS ------------- */
 	/* Register structure for an interrupt function. */
 typedef struct  __attribute__((packed, aligned(2))) {
@@ -45,15 +38,18 @@ typedef struct  __attribute__((packed, aligned(2))) {
 		   0 = open may proceed
 		   1 = open fails with error code 05h
 		   2 = open fails and an INT 24h is generated
-		   3 = open proceeds if the file is read-only; otherwise fails
-			   with error code (used only in exception table below)
-		   4 = open proceeds if the file is read-only; otherwise fails
-			   with INT 24H (used only in exception table below)
+		   3 = DOS 7 (dos6_compat 0): open may proceed;
+		       DOS 2-6: open proceeds if the file is read-only, otherwise
+			   fails with error code 05h (used only in exception table
+			   below)
+		   4 = DOS 7: open may proceed; DOS 2-6: open proceeds if the
+			   file is read-only, otherwise fails with INT 24H (used
+			   only in exception table below)
 	   Exceptions to the rules are handled in the table
 	   below, so this table only covers the general rules.
 	*/
 #if 1
-extern unsigned char open_actions[5][5] RES_DATA;
+extern unsigned char open_actions[5][5] RES_DATA;  /* table is in amisstub.asm */
 #else
 static unsigned char open_actions[5][5] = {
 	{ 0, 1, 1, 1, 1 },
@@ -73,27 +69,37 @@ typedef struct {
 } open_action_exception_t;
 
 #if 1
-extern open_action_exception_t open_exceptions[18] RES_DATA;
+extern open_action_exception_t open_exceptions[26] RES_DATA;  /* table is in amisstub.asm */
 #else
 static open_action_exception_t open_exceptions[] = {
 	{ 0, 0, 2, 0, 3 },
 	{ 0, 0, 4, 0, 3 },	/* compatibility-read/deny none-read, MED 08/2004 */
+	{ 0, 1, 4, 0, 3 },	/* compatibility-write/deny none-read: DOS 7 Y, DOS 2-6 05h */
+	{ 0, 2, 4, 0, 3 },	/* compatibility-read+write/deny none-read: DOS 7 Y, DOS 2-6 05h */
 	{ 2, 0, 0, 0, 4 },
 	{ 2, 0, 2, 0, 0 },
 	{ 2, 0, 4, 0, 0 },
+	{ 2, 1, 3, 0, 0 },	/* deny write-write/deny read-read */
+	{ 2, 1, 4, 0, 0 },	/* deny write-write/deny none-read */
+	{ 2, 2, 4, 0, 0 },	/* deny write-read+write/deny none-read */
 	{ 3, 0, 2, 1, 0 },
 	{ 3, 0, 4, 1, 0 },
+	{ 3, 1, 3, 1, 0 },	/* deny read-write/deny read-write */
 	{ 3, 1, 4, 1, 0 },
 	{ 3, 2, 4, 1, 0 },
 	{ 4, 0, 0, 0, 4 },
-	{ 4, 0, 0, 1, 0 },	/* deny none-read/compatibility-write */
-	{ 4, 0, 0, 2, 0 },	/* deny none-read/compatibility-read+write */
+	{ 4, 0, 0, 1, 4 },	/* deny none-read/compatibility-write: DOS 7 Y, DOS 2-6 INT 24h */
+	{ 4, 0, 0, 2, 4 },	/* deny none-read/compatibility-read+write: DOS 7 Y, DOS 2-6 INT 24h */
 	{ 4, 0, 2, 0, 0 },
 	{ 4, 0, 2, 1, 0 },
 	{ 4, 0, 2, 2, 0 },
 	{ 4, 1, 3, 0, 0 },
 	{ 4, 1, 3, 1, 0 },
 	{ 4, 1, 3, 2, 0 },
+	/* DOS 7 extended open mode 0x04, compatibility-readonly (no access date update)
+	   only used if dos6_compat == 0 */
+	{ 0, 1, 0, 3, 2 },	/* compatibility-write/compatibility-NA */
+	{ 0, 2, 0, 3, 2 },	/* compatibility-read+write/compatibility-NA */
 };
 #endif
 
@@ -261,21 +267,6 @@ static void free_file_table_entry(int fileno) {
 	}
 }
 
-/* DOS 7 does not have read-only restrictions, MED 08/2004 */
-/*
-static int file_is_read_only(char far *filename) {
-	union REGS regs;
-	struct SREGS sregs;
-
-	regs.x.ax = 0x4300;
-	sregs.ds = FP_SEG(filename);
-	regs.x.dx = FP_OFF(filename);
-	intdosx(&regs, &regs, &sregs);
-	if (regs.x.cflag) return 0;
-	return ((regs.h.cl & 0x19) == 0x01);
-}
-*/
-
 static int fnmatches(char far *fn1, char far *fn2) {
 	while (*fn1) {
 		if (*fn1 != *fn2) return 0;
@@ -286,56 +277,84 @@ static int fnmatches(char far *fn1, char far *fn2) {
 }
 
 static int do_open_check
-	(int fileno) {		/* file_table entry number */
+	(int fileno,		/* file_table entry number */
+	 int read_only) {	/* file is read-only (attributes from the kernel) */
 	file_t *p, *fptr = &file_table[fileno];
 	int i, j, action = 0, foundexc;
 	open_action_exception_t *excptr;
 	unsigned char current_sharemode = fptr->sharemode;
 	unsigned char current_openmode = fptr->openmode;
+	unsigned char fs, fo, cs, co;	/* the two opens as looked up */
 
-	fptr->first_sharemode = fptr->sharemode;
-	fptr->first_openmode = fptr->openmode;
+		/* The new open must be compatible with every open of the
+		   file still in effect: each one is the "first open" of the
+		   sharing table, the new open the second. */
 	for (i = 0; i < file_table_size; i++) {
 		if (i == fileno) continue;
 		p = &file_table[i];
 		if (p->filename[0] == '\0') continue;
 		if (!fnmatches(p->filename, fptr->filename)) continue;
-		fptr->first_sharemode = p->first_sharemode;
-		fptr->first_openmode = p->first_openmode;
-			/* Look for exceptions to the general rules first. */
+		fs = p->sharemode;
+		fo = p->openmode;
+		cs = current_sharemode;
+		co = current_openmode;
+			/* DOS 2-6 (and MS-DOS 7's SHARE) treat access 4 as read */
+		if (dos6_compat) {
+			if (fo == OPEN_NA) fo = OPEN_READ_ONLY;
+			if (co == OPEN_NA) co = OPEN_READ_ONLY;
+		}
+			/* Look for exceptions to the general rules first.  A
+			   cell with NA that is not listed is the same as one
+			   with read (RBIL table 01404): an NA first open as
+			   deny write-read if compatibility, as deny none-read if
+			   deny read, else as read; an NA second open as deny
+			   none-read if deny read, else as read.  Then look again. */
 		foundexc = 0;
-		for (j = 0;
-			 j < (sizeof(open_exceptions)/sizeof(open_action_exception_t));
-			 j++) {
-			excptr = &open_exceptions[j];
-			if (   (excptr->first_sharemode == fptr->first_sharemode)
-				&& (excptr->current_sharemode == current_sharemode)
-				&& (excptr->first_openmode == fptr->first_openmode)
-				&& (excptr->current_openmode == current_openmode)  ) {
-				foundexc = 1;
-				action = excptr->action;
+		for (;;) {
+			for (j = 0;
+				 j < (sizeof(open_exceptions)/sizeof(open_action_exception_t));
+				 j++) {
+				excptr = &open_exceptions[j];
+				if (   (excptr->first_sharemode == fs)
+					&& (excptr->current_sharemode == cs)
+					&& (excptr->first_openmode == fo)
+					&& (excptr->current_openmode == co)  ) {
+					foundexc = 1;
+					action = excptr->action;
+					break;
+				}
+			}
+			if (foundexc || ((fo != OPEN_NA) && (co != OPEN_NA)))
 				break;
+			if (fo == OPEN_NA) {
+				if (fs == SHARE_COMPAT) fs = SHARE_DENY_WRITE;
+				else if (fs == SHARE_DENY_READ) fs = SHARE_DENY_NONE;
+				fo = OPEN_READ_ONLY;
+			}
+			if (co == OPEN_NA) {
+				if (cs == SHARE_DENY_READ) cs = SHARE_DENY_NONE;
+				co = OPEN_READ_ONLY;
 			}
 		}
 			/* If no exception to rules, use normal rules. */
 		if (!foundexc)
-			action = open_actions[fptr->first_sharemode][current_sharemode];
+			action = open_actions[fs][cs];
 			/* Fail appropriately based on action. */
 		switch (action) {
 
-/* DOS 7 does not have read-only restrictions, fall through to proceed, MED 08/2004 */
-		case 3:
-		case 4:
-
 		case 0:		/* proceed with open */
 			break;
-/*		case 3:	*/		/* succeed if file read-only, else fail with error 05h */
-/*			if (file_is_read_only(fptr->filename)) break;	*/
+		/* 3 and 4: DOS 7 has no read-only condition (proceed);
+		   DOS 2-6 proceed only if the file is read-only */
+		case 3:		/* DOS 2-6: succeed if file read-only, else fail with error 05h */
+			if (!dos6_compat || read_only) break;
+			/* fall through */
 		case 1:		/* fail with error code 05h */
 			free_file_table_entry(fileno);
 			return -5;
-/*		case 4:	*/		/* succeed if file read-only, else fail with int 24h */
-/*			if (file_is_read_only(fptr->filename)) break;	*/
+		case 4:		/* DOS 2-6: succeed if file read-only, else fail with int 24h */
+			if (!dos6_compat || read_only) break;
+			/* fall through */
 		case 2:		/* fail with int 24h */
 			{
 				/* fptr no longer valid after we free fileno entry, so get drive first */
@@ -348,7 +367,7 @@ static int do_open_check
 				return -0x20;			/* sharing violation */
 			}
 		}
-		break;
+			/* allowed by this open: go on with the next one */
 	}
 	return fileno;
 }
@@ -362,11 +381,16 @@ static int do_open_check
 static int open_check
 	(char far *filename,/* far pointer to fully qualified filename */
 	 unsigned short psp,/* psp segment address of owner process */
-	 int openmode,		/* 0=read-only, 1=write-only, 2=read-write */
-	 int sharemode) {	/* SHARE_COMPAT, etc... */
+	 int openmode,		/* 0=read-only, 1=write-only, 2=read-write,
+				   4=read-only without access date (DOS 7) */
+	 int sharemode) {	/* SHARE_COMPAT, etc... in the low byte;
+				   high byte 80h | file attributes if the kernel
+				   passes them, else 0 (not read-only assumed) */
 
 	int i, fileno = -1;
 	file_t *fptr;
+		/* read-only, and not a directory or volume label */
+	int read_only = (sharemode & 0x8000) && (sharemode & 0x1900) == 0x0100;
 
 		/* Whack off unused bits in the share mode
 		   in case we were careless elsewhere. */
@@ -379,11 +403,15 @@ static int open_check
 
 		/* Whack off unused bits in the open mode
 		   in case we were careless elsewhere. */
-	openmode &= 0x03;
+	openmode &= 0x07;
 
+		/* Access 4 (DOS 7, AX=6C00h: read without updating the
+		   last-access date) is stored as OPEN_NA (3). */
+	if (openmode == 4)
+		openmode = OPEN_NA;
 		/* Assume read-only mode if invalid open mode. */
 /* ??? IS THIS CORRECT ??? */
-	if ( (openmode < OPEN_READ_ONLY) || (openmode > OPEN_READ_WRITE) )
+	else if ( (openmode < OPEN_READ_ONLY) || (openmode > OPEN_READ_WRITE) )
 		openmode = OPEN_READ_ONLY;
 
 	for (i = 0; i < file_table_size; i++) {
@@ -392,20 +420,21 @@ static int open_check
 			break;
 		}
 	}
-	if (fileno == -1) return -1;
+	if (fileno == -1) return -36;  /* file table full, sharing buffer overflow error# 0x24 */
 	fptr = &file_table[fileno];
 
 		/* Copy the filename into ftpr->filename. */
 	for (i = 0; i < sizeof(fptr->filename); i++) {
 		if ((fptr->filename[i] = filename[i]) == '\0') break;
 	}
+	fptr->filename[sizeof(fptr->filename)-1] = '\0'; /* ensure terminated */
 	-- file_table_free;
 	fptr->psp = psp;
 	fptr->openmode = (unsigned char)openmode;
 	fptr->sharemode = (unsigned char)sharemode;
 		/* Do the sharing check and return fileno if
 		   okay, or < 0 (and free the entry) if error. */
-	return do_open_check(fileno);
+	return do_open_check(fileno, read_only);
 }
 
 	/* DOS calls this to record the fact that it has successfully
@@ -443,7 +472,7 @@ static int access_check
 	/* check that fileno is within valid range */
 	if (fileno < 0) /* fileno == -1 */
 		return 0; /* assume no locks, so ok */
-	if (fileno > lock_table_size)
+	if (fileno >= file_table_size)
 		return -0x6; /* invalid handle */
 
 	/* check for overflow, if so validate only to max len possible */
@@ -462,10 +491,13 @@ static int access_check
 		if (   (lptr->used)
 			&& ( (psp == 0) || (lptr->psp != psp) )
 			&& (fnmatches(filename, file_table[lptr->fileno].filename))
-			&& (   ( (ofs>=lptr->start) && (ofs<lptr->end) )
-				|| ( (endofs>lptr->start) && (endofs<=lptr->end) )   )   ) {
+				/* [ofs, endofs) overlaps [start, end), including a
+				   region that contains the lock completely */
+			&& (ofs < lptr->end) && (endofs > lptr->start)   ) {
 			if (allowcriter) {
-				free_file_table_entry(fileno);
+				/* the entry belongs to the handle doing the I/O,
+				   which stays open: keep it (and its name, for the
+				   drive) */
 				critical_error(
 					0x0e,	/* lock violation */
 					( (fptr->filename[0]!='\0') && (fptr->filename[1]==':') ) ? fptr->filename[0]-'A' : 0

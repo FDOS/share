@@ -6,7 +6,7 @@ s.const
 
 
 global messages
-messages dw .s0_0,.s0_1,.s0_2,.s0_3,.s0_4,.s0_5,.s0_6,.s0_7,.s0_8,.s0_9, \
+messages dw .s0_0,.s0_1,.s0_2,.s0_3,.s0_4,.s0_5,.s0_6,.s0_7,.s0_8,.s0_9,.s0_10, \
             .s1_0,.s1_1,.s1_2,.s1_3,.s1_4,.s1_5,.s1_6,.s1_7,.s1_8,.s1_9,.s1_10,.s1_11,.s1_12,.s1_13,.s1_14,.s1_15,.s1_16,.s1_17,.s1_18,.s1_19,.s1_20,.s1_21, \
 			.s2_0,.s2_1,.s2_2,.s2_3,.s2_4,.s2_5,.s2_6,.s2_7,.s2_8,.s2_9
 
@@ -21,6 +21,7 @@ messages dw .s0_0,.s0_1,.s0_2,.s0_3,.s0_4,.s0_5,.s0_6,.s0_7,.s0_8,.s0_9, \
 .s0_7 db	`  /O         Only operate if already resident, do not install.\n`, 0
 .s0_8 db	`  /D         Disable a resident instance.\n`, 0
 .s0_9 db	`  /E         Enable a resident instance. (Default.)\n`, 0
+.s0_10 db   `  /C         Use more restrictive compatability sharing rules.\n`, 0
 
 ; /* program/error messages, set 1*/
 .s1_0 db    `%s: parameter out of range!\n`, 0 			; MSG_badparams

@@ -62,30 +62,6 @@ typedef unsigned size_t;
 #define FP_OFF(p)((unsigned)(p))
 
 
-		/* ------------- DEFINES ------------- */
-#define AMIS_INT_NO 0x2d
-#define MUX_INT_NO 0x2f
-#define MULTIPLEX_ID 0x10
-
-#define FILE_TABLE_MIN 128
-#define FILE_TABLE_MAX 62000U
-
-#define LOCK_TABLE_MIN 1
-#define LOCK_TABLE_MAX 3800
-
-	/* Valid values for openmode: */
-#define OPEN_READ_ONLY   0
-#define OPEN_WRITE_ONLY  1
-#define OPEN_READ_WRITE  2
-
-	/* Valid values for sharemode: */
-#define SHARE_COMPAT     0
-#define SHARE_DENY_ALL   1
-#define SHARE_DENY_WRITE 2
-#define SHARE_DENY_READ  3
-#define SHARE_DENY_NONE  4
-
-
 		/* ------------- TYPEDEFS ------------- */
 
 	/* One of these exists for each instance of an open file. */
@@ -95,8 +71,6 @@ typedef struct {
 	unsigned short psp;		/* PSP of process which opened this file */
 	unsigned char openmode;	/* 0=read-only, 1=write-only, 2=read-write */
 	unsigned char sharemode;/* SHARE_COMPAT, etc... */
-	unsigned char first_openmode;	/* openmode of first open */
-	unsigned char first_sharemode;	/* sharemode of first open */
 } file_t;
 
 	/* One of these exists for each active lock region. */
@@ -107,6 +81,31 @@ typedef struct {
 	unsigned short fileno;	/* file_table entry number */
 	unsigned short psp;		/* PSP of process which owns the lock */
 } lock_t;
+
+
+		/* ------------- DEFINES ------------- */
+#define AMIS_INT_NO 0x2d
+#define MUX_INT_NO 0x2f
+#define MULTIPLEX_ID 0x10
+
+#define FILE_TABLE_MIN ((unsigned int)sizeof(file_t))
+#define FILE_TABLE_MAX 62000U
+
+#define LOCK_TABLE_MIN 1
+#define LOCK_TABLE_MAX 3800
+
+	/* Valid values for openmode: */
+#define OPEN_READ_ONLY   0
+#define OPEN_WRITE_ONLY  1
+#define OPEN_READ_WRITE  2
+#define OPEN_NA          3	/* DOS 7 access 4: read, no access date update */
+
+	/* Valid values for sharemode: */
+#define SHARE_COMPAT     0
+#define SHARE_DENY_ALL   1
+#define SHARE_DENY_WRITE 2
+#define SHARE_DENY_READ  3
+#define SHARE_DENY_NONE  4
 
 
 		/* ------------- GLOBALS ------------- */
@@ -167,12 +166,14 @@ extern uint16_t lock_table_offset RES_DATA;
 extern file_t *file_table RES_DATA;
 extern lock_t *lock_table RES_DATA;
 
+extern uint16_t dos6_compat; /* 0 = DOS 7/Win95; 1 = DOS 2 through 6.x sharing rules */
+
 void cleartable_stayresident(unsigned short paras);
 
 
 #define MSG_USAGE_START 0  /* set 0 */
 
-#define MSG_PROGRAM_START 10  /* set 1 */
+#define MSG_PROGRAM_START 11  /* set 1 */
 #define MSG_badparams 0
 #define MSG_alreadyinstalled 1
 #define MSG_outofmemory 2
@@ -196,7 +197,7 @@ void cleartable_stayresident(unsigned short paras);
 #define MSG_prefixed_notresident 20
 #define MSG_failedfreeenv 21
 
-#define MSG_STATUS_START 32  /* set 2 */
+#define MSG_STATUS_START 33  /* set 2 */
 #define MSG_notresident 0
 #define MSG_patchstatus_notsupported 1
 #define MSG_patchstatus_indeterminate 2

@@ -36,6 +36,7 @@ struc ctrl1
 .offset:	resw 1
 .status:	resb 1
 .enable:	resb 1
+.dos6compat:	resw 1
 endstruc
 
 extern amissig
@@ -252,6 +253,48 @@ _asm_get_status:
 	pop di
 	pop si
 	pop es
+	pop ds
+	lleave
+	lret
+
+
+; uint16_t asm_compat(uint16_t mpx, uint16_t dos6);
+;  Gets and optionally sets dos6_compat in the resident SHARE.
+;  dos6 = 1 enables DOS 6 more restrictive sharing rules
+;  dos6 = 0 disables DOS 6 compatibility, default (DOS 7+)
+;  dos6 = 0xffff (-1) leave value unchanged, just return current value
+;  Always returns the dos6compat value prior to updating it
+;  or if resident share does not support it, 0xFFFF (-1) is returned.
+global _asm_compat
+_asm_compat:
+	lframe near
+	lpar word, dos6
+	lpar word, mpx
+	lpar_return
+	lenter
+	push ds
+
+	mov ax, word [bp + ?mpx]
+	xchg al, ah		; ah = multiplex number
+	test al, al		; is it valid ?
+	jnz .none		; no -->
+
+	mov al, 21h
+	int 2Dh
+	cmp al, ctrl1_size	; includes dos6_compat ?
+	jb .none		; no -->
+
+	mov ds, dx
+	mov ax, word [bx + ctrl1.dos6compat]	; value before
+	mov dx, word [bp + ?dos6]
+	cmp dx, -1		; get only ?
+	je .ret			; yes -->
+	mov word [bx + ctrl1.dos6compat], dx
+	jmp .ret
+
+.none:
+	mov ax, -1
+.ret:
 	pop ds
 	lleave
 	lret

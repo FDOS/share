@@ -75,7 +75,8 @@ OUT:	al = 00h
 
 SHARE - Get [FreeDOS kernel share enabled] patch status (ctrl1)
 INP:	al = 21h
-OUT:	al = size of returned data (not 0 if supported, 4 for now)
+OUT:	al = size of returned data (not 0 if supported, 
+             6 in current version, 4 for older versions)
 	dx:bx -> patch offset word, then patch status byte,
 		then enable byte
 
@@ -195,11 +196,13 @@ _lock_table_offset:	dw 0
 _lock_table_size_bytes:	dw 0
 ctrl3.end:
 
+global _dos6_compat
 ctrl1:
 .offset:	dw -1
 .status:	db 1
 .enable:	db 1
-.end:
+_dos6_compat:	dw 0
+ctrl1.end:		; not .end: _dos6_compat starts a new local label scope
 
 
 ; see sharetsr.c
@@ -219,22 +222,33 @@ global _open_exceptions
 _open_exceptions:
     db 0, 0, 2, 0, 3
     db 0, 0, 4, 0, 3  ;	/* compatibility-read/deny none-read, MED 08/2004 */
+    db 0, 1, 4, 0, 3  ;	/* compatibility-write/deny none-read: DOS 7 Y, DOS 2-6 05h */
+    db 0, 2, 4, 0, 3  ;	/* compatibility-read+write/deny none-read: DOS 7 Y, DOS 2-6 05h */
     db 2, 0, 0, 0, 4
     db 2, 0, 2, 0, 0
     db 2, 0, 4, 0, 0
+    db 2, 1, 3, 0, 0  ;	/* deny write-write/deny read-read */
+    db 2, 1, 4, 0, 0  ;	/* deny write-write/deny none-read */
+    db 2, 2, 4, 0, 0  ;	/* deny write-read+write/deny none-read */
     db 3, 0, 2, 1, 0
     db 3, 0, 4, 1, 0
+    db 3, 1, 3, 1, 0  ;	/* deny read-write/deny read-write */
     db 3, 1, 4, 1, 0
     db 3, 2, 4, 1, 0
     db 4, 0, 0, 0, 4
-    db 4, 0, 0, 1, 0  ;	/* deny none-read/compatibility-write */
-    db 4, 0, 0, 2, 0  ;	/* deny none-read/compatibility-read+write */
+    db 4, 0, 0, 1, 4  ;	/* deny none-read/compatibility-write: DOS 7 Y, DOS 2-6 INT 24h */
+    db 4, 0, 0, 2, 4  ;	/* deny none-read/compatibility-read+write: DOS 7 Y, DOS 2-6 INT 24h */
     db 4, 0, 2, 0, 0
     db 4, 0, 2, 1, 0
     db 4, 0, 2, 2, 0
     db 4, 1, 3, 0, 0
     db 4, 1, 3, 1, 0
     db 4, 1, 3, 2, 0
+
+	; DOS 7 extended open mode 0x04, compatibility-readonly (no access date update)
+	; only used if dos6_compat == 0 */
+    db 0, 1, 0, 3, 2  ;	/* compatibility-write/compatibility-NA */
+    db 0, 2, 0, 3, 2  ;	/* compatibility-read+write/compatibility-NA */
 
 
 ; can be placed in transient section if not _SUPPORTGENERALUNINSTALLER
@@ -250,8 +264,8 @@ global _critical_error
 _critical_error:
 
 	lframe near
-	lpar word, error_code
 	lpar word, drive
+	lpar word, error_code
 	lenter
 
 	mov ax, word [bp + ?drive]

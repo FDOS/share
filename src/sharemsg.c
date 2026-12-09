@@ -45,6 +45,7 @@ static const char * const messages[] NON_RES_RODATA = {
 	/* 0.7 */ "  /O         Only operate if already resident, do not install.\n",
 	/* 0.8 */ "  /D         Disable a resident instance.\n",
 	/* 0.9 */ "  /E         Enable a resident instance. (Default.)\n",
+	/* 0.10*/ "  /C         Use more restrictive compatibility sharing rules.\n", 
 
 /* program/error messages, set 1*/
 	/* MSG_badparams */ "%s: parameter out of range!\n",
@@ -117,7 +118,7 @@ void cleanup_messages(void) {
 
 
 /* catalog keys (set 0) of the usage lines after the first, in display order */
-static const unsigned char usage_order[] NON_RES_RODATA = { 1, 2, 5, 6, 7, 8, 9 };
+static const unsigned char usage_order[] NON_RES_RODATA = { 1, 2, 5, 6, 7, 8, 9 /*, 10 */};
 
 void usage(void) {
 	unsigned i;
