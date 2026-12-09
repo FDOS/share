@@ -166,7 +166,7 @@ extern uint16_t lock_table_offset RES_DATA;
 extern file_t *file_table RES_DATA;
 extern lock_t *lock_table RES_DATA;
 
-extern uint16_t dos6_compat; /* 0 = DOS 7/Win95; 1 = DOS 2 through 6.x sharing rules */
+extern uint16_t dos6_compat RES_DATA; /* 0 = DOS 7/Win95; 1 = DOS 2 through 6.x sharing rules */
 
 void cleartable_stayresident(unsigned short paras);
 

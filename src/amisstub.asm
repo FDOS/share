@@ -1,3 +1,5 @@
+; based on C. Masloch's TSR example (Fair License, notice retained below)
+; FreeDOS SHARE - Copyright (c) 2000, 2021 Ronald B. Cemer, Andrew Bird - Dual licensed under the GNU GPL v2 and MIT license (you choose)
 ; contains the resident logic for multiplex interrupt handling
 ; (which calls out to C code to actually perform non-AMIS actions)
 ; and non-resident (transient/startup) code to install/validate/uninstall

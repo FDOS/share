@@ -1,3 +1,4 @@
+; Part of FreeDOS SHARE - this file is released to the Public Domain (CC0)
 ; this is the first object compiled/linked and provides layout for program
 
 

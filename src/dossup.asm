@@ -1,3 +1,4 @@
+; Part of FreeDOS SHARE - this file is released to the Public Domain (CC0)
 ; initializes C library and provides implementation of DOS API calls
 
 %include "segs.inc"

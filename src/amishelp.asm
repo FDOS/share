@@ -1,3 +1,5 @@
+; based on C. Masloch's TSR example (Fair License, notice retained below)
+; FreeDOS SHARE - Copyright (c) 2000, 2021 Ronald B. Cemer, Andrew Bird - Dual licensed under the GNU GPL v2 and MIT license (you choose)
 ; contains the helper (transient) logic for multiplex interrupt handling
 ; (which calls out to C code to actually perform non-AMIS actions)
 ; and non-resident (transient/startup) code to install/validate/uninstall
@@ -52,7 +54,10 @@ debuggeramissig:
 
 	alignb 2
 ; 0 if unused, else high byte is debugger AMIS id# and low byte is 0x30, 
-; 0x30 is debugger function to execute uninstall AMIS interrupt?
+; lDebug AMIS private function 30h = Update IISP Header (lDebug manual;
+; interrupt list INT 2D30): ah = lDebug mpx, al = 30h, ds:si -> source
+; IISP header, es:di -> destination; returns al = 0FFh if done (dest
+; ieNext = source ieNext, si and di + 6). 0 here = lDebug not found.
 debuggerfunction:	dw 0
 
 

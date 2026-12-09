@@ -1,3 +1,4 @@
+; Part of FreeDOS SHARE - this file is released to the Public Domain (CC0)
 ; defines segment properties
 bits 16
 cpu 8086

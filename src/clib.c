@@ -1,3 +1,4 @@
+/* Part of FreeDOS SHARE - this file is released to the Public Domain (CC0) */
 /* 
   Minimal c runtime library works with dossup.asm
  */
