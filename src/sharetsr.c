@@ -165,7 +165,7 @@ static int lock_unlock
 	 unsigned long len,	/* length (in bytes) of region to lock or unlock */
 	 int unlock);		/* non-zero to unlock; zero to lock */
 
-static int is_file_open(char far *filename);
+static int is_file_open(char far *filename, uint16_t *mode, uint16_t *psp);
 
 	/* Multiplex interrupt handler */
 
@@ -237,9 +237,18 @@ void inner_handler(void) {
 			return;
 		}
 
-			/* is_file_open (0xa6)*/
+			/* is_file_open (0xa6)
+			   in:  DS:SI -> fully qualified filename
+			   out: CF clear (SHARE answered)
+			        AX = 1 open, 0 not open
+			        CX = (share mode << 8) | open mode
+			        DX = PSP of the owner, 0 if several PSPs
+			             have it open in compatibility mode
+			        CX = DX = 0 if not open */
 		if ((iregs.ax & 0xff) == 0xa6) {
-			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si));
+			iregs.ax = is_file_open(MK_FP(iregs.ds, iregs.si),
+				&iregs.cx, &iregs.dx);
+			iregs.flags &= ~1;	/* CF = 0 */
 			return;
 		}
 	}
@@ -571,15 +580,37 @@ static int lock_unlock
 	}
 }
 
-static int is_file_open(char far *filename)
+	/* The kernel lets a process delete, rename or change the
+	   attributes of a file it has open only if every open of the
+	   file is a compatibility-mode open by that process.  So report
+	   a non-compatibility open if there is one, otherwise the PSP of
+	   the compatibility opens, or PSP 0 (matches no process) if more
+	   than one process has the file open. */
+static int is_file_open(char far *filename, uint16_t *mode, uint16_t *psp)
 {
-	int i;
+	int i, found = 0;
+	file_t *fptr;
 
+	*mode = 0;
+	*psp = 0;
 	for (i = 0; i < file_table_size; i++) {
-		if (fnmatches(filename, file_table[i].filename))
+		fptr = &file_table[i];
+		if (fptr->filename[0] == '\0') continue;
+		if (!fnmatches(filename, fptr->filename)) continue;
+		if (fptr->sharemode != SHARE_COMPAT) {
+			*mode = ((uint16_t)fptr->sharemode << 8) | fptr->openmode;
+			*psp = fptr->psp;
 			return 1;
+		}
+		if (!found) {
+			found = 1;
+			*mode = fptr->openmode;	/* SHARE_COMPAT << 8 == 0 */
+			*psp = fptr->psp;
+		} else if (*psp != fptr->psp) {
+			*psp = 0;
+		}
 	}
-	return 0;
+	return found;
 }
 
 /* the file and lock table overwrite the transient code, 

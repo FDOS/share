@@ -129,7 +129,7 @@ _iregs:
 	.ax: resw 1
 	.ip: resw 1
 	.cs: resw 1
-	.flags: resw 1		; (not used by us)
+	.flags: resw 1		; caller's flags, from/to the iret frame
 
 global _need_to_chain
 _need_to_chain:
@@ -447,11 +447,11 @@ iispentry i2F, 0    ; *** can use i2D for 3rd argument but exceeds jmp short
 	mov  [_iregs.cx], CX
 	mov  [_iregs.bx], BX
 	mov  [_iregs.ax], AX
-	; don't need IP or CS or flags
-	; (flags weren't ever read or written,
-	;  and setting flags before iret is pointless.
-	;  setting them before chaining is minimally
-	;  more useful but not needed here.)
+	; copy the caller's flags from the iret frame (ip, cs, flags)
+	; so the C handler can return CF; IP and CS are not needed
+	mov  BP, SP
+	mov  BX, [BP + 4]
+	mov  [_iregs.flags], BX
 
 	; setup stack
 	mov [old_ss], SS
@@ -469,6 +469,11 @@ iispentry i2F, 0    ; *** can use i2D for 3rd argument but exceeds jmp short
 	; restore stack
 	mov SS, [old_ss]
 	mov SP, [old_sp]
+
+	; write the (possibly changed) flags back into the iret frame
+	mov  BP, SP
+	mov  BX, [_iregs.flags]
+	mov  [BP + 4], BX
 
 	; restore register input values
 	mov  BP, [_iregs.bp]
