@@ -36,7 +36,7 @@ option NOCATS default 0  values 0 1  help 1: no NLS (kitten not linked), English
 # set (by the kernel's build), share.com is also installed into
 # ../$(BINDIR), relative to the kernel root; not set, the build stays in
 # $(BUILDDIR) (run on its own, ../bin may not exist)
-option BUILDDIR default build
+option BUILDDIR default build/$(TOOLCHAIN_TAG)  help output directory (default build/<family>/<version> of CC, e.g. build/watcom/1300)
 option BINDIR  help kernel builds: also install share.com into ../BINDIR (kernel root relative)
 
 project FreeDOS-SHARE
