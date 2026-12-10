@@ -449,7 +449,7 @@ int main(int argc, char **argv) {
 		return 5;
 	}
 
-	top_of_tsr += 4; /* Add 64 bytes for stack */
+	top_of_tsr += (RESIDENT_STACK_SIZE/16); /* Add extra paragraphs for stack */
 	top_of_stack = (top_of_tsr << 4);
 
 	if (FP_SEG(getvect(0x2D)) == 0

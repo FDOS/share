@@ -84,6 +84,9 @@ typedef struct {
 
 
 		/* ------------- DEFINES ------------- */
+/* #define TRANSIENT_STACK_SIZE 0x800  / see segs.inc */
+#define RESIDENT_STACK_SIZE 0x100
+		
 #define AMIS_INT_NO 0x2d
 #define MUX_INT_NO 0x2f
 #define MULTIPLEX_ID 0x10

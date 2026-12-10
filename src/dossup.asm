@@ -68,10 +68,10 @@ startup:
 
 	; for EXE stack segment is setup, but we want SS=DS
 	; we can take difference between SS and DS, adjust SS to DS and increment SP by difference * 16
-	; but as this calculation is the same as _sstack + STACK_SIZE, we just set SS:SP directly
+	; but as this calculation is the same as _sstack + TRANSIENT_STACK_SIZE, we just set SS:SP directly
 
 	mov bx, OFFSET _sstack
-	add bx, STACK_SIZE
+	add bx, TRANSIENT_STACK_SIZE
 	cli
 	mov ss, ax
 	mov sp, bx
@@ -94,7 +94,7 @@ startup:
 	; for development/debugging - clear stack so we can see high mark for stack and heap
 	mov di, OFFSET _sstack
 	mov ax, 0x90
-	mov cx, STACK_SIZE/2
+	mov cx, TRANSIENT_STACK_SIZE/2
 	rep stosw
 	
 	; save address to PSP for easy access to base segment

@@ -43,4 +43,4 @@ _sbss: ; start of BSS
 s.stack
 global _sstack
 _sstack:   ; end of BSS (start of STACK)
-	dw (STACK_SIZE) dup (?)
+	dw (TRANSIENT_STACK_SIZE) dup (?)

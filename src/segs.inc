@@ -6,7 +6,8 @@ cpu 8086
 
 %define para align=16
 %define OFFSET
-STACK_SIZE      equ     800h
+TRANSIENT_STACK_SIZE     equ     800h
+;RESIDENT_STACK_SIZE     equ     100h  ; see shareprg.c
 
 
 ; all functions default to one of the following calling conventions
