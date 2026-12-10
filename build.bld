@@ -1,0 +1,157 @@
+# build.bld - rbuild build for SHARE (FDOS/share)
+#
+# This is the primary and preferred build method, however, building remains
+# compatible with src/Makefile and use of build.bat/build.sh
+#
+# SHARE splits share into resident code and data (the NASM files,
+# sharetsr.c) and transient code (shareprg.c, sharemsg.c, kitten, tnyprntf),
+# with its own startup code and C library pieces (startup.asm, dossup.asm,
+# clib.c): no compiler runtime is linked.  The program is an MZ executable
+# named share.com, code at offset 0 (CS = PSP + 10h), startup first.  It
+# builds with Open Watcom, Borland C++, Turbo C and Turbo C++, and gcc-ia16.
+#
+# On Windows the DOS-hosted compilers and linkers run under 
+# MS-DOS Player: msdos.exe must be in PATH.
+#
+# Use it from share's directory: (compiler used)
+#   rbuild                     (Open Watcom)
+#   rbuild CC=borland          (BC5: config.ini BASE_BORLAND_WINDOWS_1312)
+#   rbuild CC=borland:1040     (Borland C++ 3.1, TLINK 5.1)
+#   rbuild CC=turboc           (Turbo C++ 1.0 - 3.0)
+#   rbuild CC=turboc:513       (Turbo C 2.01)
+#   rbuild CC=gcc-ia16         (gcc-ia16, Linux / WSL host)
+# or from the kernel's build file with `subbuild share` (it reads this
+# build.bld).  The program is $(BUILDDIR)/dist/share.com
+# If caller passes BINDIR (the kernel does) is it also installed into
+# ../$(BINDIR), the kernel's bin/ when share is the kernel's submodule.
+
+option CC default watcom
+
+option DEBUG default 0  values 0 1  help 1: add debug information (wcc -d2, WLINK DEBUG DWARF) and development output
+option UPX default 0  values 0 1  help 1: compress with upx --8086 --best
+option NOCATS default 0  values 0 1  help 1: no NLS (kitten not linked), English messages only
+
+# output directories, for building several configurations side by side:
+# BUILDDIR is relative to this file's directory.  BINDIR has no default:
+# set (by the kernel's build), share.com is also installed into
+# ../$(BINDIR), relative to the kernel root; not set, the build stays in
+# $(BUILDDIR) (run on its own, ../bin may not exist)
+option BUILDDIR default build
+option BINDIR  help kernel builds: also install share.com into ../BINDIR (kernel root relative)
+
+project FreeDOS-SHARE
+    platform         DOS16
+    source_dir       src
+    build_dir        $(BUILDDIR)
+    target_toolchain $(CC)
+    target_assembler nasm
+    default_variant  tsr
+    default_target   all
+    mapfile          on
+    listfile         on
+
+    variant tsr
+        cpu          8086     # -0 (Watcom), -1- (BC 4.x / 5), -march=i8086
+        # tiny model code (SS = DS) in an MZ EXE: -ms (Watcom), -mt (Borland,
+        # Turbo C), -mcmodel=tiny (gcc-ia16: share.ld writes the MZ header).
+        # Small is the same code for Borland C++ and Turbo C++, but Turbo C
+        # 2.01 then makes far calls to the long arithmetic helpers (3 more
+        # relocations)
+        memory_model tiny
+        dos_format   exe
+        optimize     size     # -os (Watcom), -Os (gcc), -O1 -d (Borland),
+                              # -O -Z -k- -d (Turbo C)
+        stackcheck   off      # -s
+        freestanding on       # no compiler runtime (NODEFAULTLIBS)
+        warnings     recommended  # -w4 (Watcom), -w (Borland, Turbo C), -Wall
+        # no runtime: tnyprntf prints through share's own writechar, and
+        # kitten reads its catalog with share's own open/read/close
+        # (dossup.asm, clib.c), not from the default C runtime
+        define       TNYPRNTF_EXTERNAL_WRITECHAR
+        define       KITTEN_EXTERNAL_IO
+        # NOCATS=1 (src/Makefile NOCATS=1): kitten.h maps catgets to the
+        # built-in text, kitten.c is not linked, and clib.c / dossup.asm
+        # leave out the functions only kitten needs
+        if NOCATS = 1
+            define   NOCATS
+        endif
+        if DEBUG = 1
+            debug    on
+            define   DEBUG    # share's development output (src/Makefile DEBUG=1)
+        endif
+    end
+end
+
+executable share
+    # link order (src/share.lnk, src/share.tlk)
+    source       startup.asm
+    source       amisstub.asm
+    source       sharetsr.c
+    source       dossup.asm
+    source       clib.c
+    source       amishelp.asm
+    source       shareprg.c
+    source       ../tnyprntf/tnyprntf.c
+    if NOCATS = 0
+        source   ../kitten/kitten.c
+    endif
+    source       sharemsg.c
+    # segs.inc, amis.mac, lmul.inc (src); lmacros3.mac; kitten.h, tnyprntf.h
+    # (include_dir is relative to the project directory, not source_dir)
+    include_dir  [src lmacros kitten tnyprntf]
+    if family $(CC) = watcom
+        extra_aflags -D__WATCOM__
+        extra_lflags OPTION NODEFAULTLIBS, START=entry ORDER CLNAME CODE SEGMENT _RTEXT CLNAME DATA CLNAME BSS
+    endif
+    # Borland and Turbo C (src/Makefile COMPILER=bcc / tcc): everything
+    # comes from the variant (the stock -mt, -1-, -Os, -N-; tiny implies
+    # SS = DS, the stock -Fs, and puts the code in DGROUP, -zPDGROUP)
+    if family $(CC) = borland
+        extra_aflags -D__TURBOC__
+    endif
+    # Turbo C 2.0x / Turbo C++ 1.0 - 3.0 have no __far / __interrupt
+    if family $(CC) = turboc
+        extra_aflags -D__TURBOC__
+        extra_cflags -D__far=far -D__interrupt=interrupt
+    endif
+    # gcc-ia16 (src/Makefile COMPILER=gcc): cdecl names with a leading
+    # underscore, as the NASM sources name them; share.ld writes the MZ
+    # header and puts the resident part first
+    if family $(CC) = ia16gcc
+        extra_aflags -Dgcc
+        extra_cflags -fleading-underscore -Wno-unused   # freestanding gives -fno-builtin
+        link_script  src/share.ld
+    endif
+    output       share.com    # an MZ executable, named as the stock build names it
+end
+
+# the delivered program, $(BUILDDIR)/dist/share.com, UPX-compressed with
+# UPX=1, else a copy; installed into the kernel's bin/ when BINDIR is set
+template command pack
+    run      upx --8086 --best -f -o $(OUT) $(IN)
+end
+product share_dist
+    from     share
+    publish  $(BUILDDIR)/dist/share.com
+    if UPX = 1
+        via pack
+    endif
+end
+# what the meta build packages ($(kernel_share.bin) in fdos.bld)
+export bin $(share_dist.OUT)
+
+if isdefined BINDIR
+    copy share_install
+        files    $(share_dist.OUT)
+        to       ../$(BINDIR)
+        flatten
+        mkdir
+    end
+    group all
+        depends share share_dist share_install
+    end
+else
+    group all
+        depends share share_dist
+    end
+endif
