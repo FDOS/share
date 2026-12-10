@@ -20,7 +20,7 @@ ECHO build tcc2 D:\DEVELOP\TURBOC\TC201 d:\djgpp\bin\make
 ECHO or
 ECHO build tcc3 D:\DEVELOP\TURBOC\TC30
 ECHO or
-ECHO build ow D:\DEVELOP\WATCOM\OW19 gmake
+ECHO build ow D:\DEVELOP\WATCOM\OW20 gmake
 ECHO.
 ECHO Note: ensure NASM and UPX are in your path, optionally make in C:\bin
 goto end

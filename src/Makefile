@@ -88,9 +88,11 @@ LD=tlink
 NASMFLAGS=-f obj -D__TURBOC__
 
 # the compiler's headers (stdarg.h): TCINC, else BASEPATH\include
-# (build.bat sets BASEPATH)
+# (build.bat sets BASEPATH).  gmake may invoke sh instead of cmd
+# which treats backslashes as escapes so use forward slashes
+# for path separators to avoid the shell eating them
 ifeq "$(TCINC)" ""
-TCINC=$(BASEPATH)\include
+TCINC=$(subst \,/,$(BASEPATH))/include
 endif
 
 # Note that to avoid going over DOS command line limits, options are
