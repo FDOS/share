@@ -82,6 +82,8 @@ static const char * const messages[] NON_RES_RODATA = {
 	/* MSG_patched_itself */ "Resident patched the share_installed byte of old FreeDOS kernel to zero.\n",
 	/* MSG_filetable */ "File table: %u free / %u total, lock table: %u free / %u total\n",
 	/* MSG_filetable_disabled */ "File table: %u total, lock table: %u total\n",
+	/* MSG_version */ "FreeDOS SHARE version %u.%02u\n",
+	/* MSG_residentversion */ "Resident version: %u.%02u\n",
 };
 
 
@@ -122,6 +124,7 @@ static const unsigned char usage_order[] NON_RES_RODATA = { 1, 2, 5, 6, 7, 8, 9 
 
 void usage(void) {
 	unsigned i;
+	print_status_message(MSG_version, share_version >> 8, share_version & 0xFF);
 	PRINTF(catgets(cat, 0, 4, messages[MSG_USAGE_START+4]), progname);
 	for (i = 0; i < sizeof(usage_order); i++)
 		PRINTF(catgets(cat, 0, usage_order[i], messages[MSG_USAGE_START+usage_order[i]]));

@@ -145,7 +145,8 @@ typedef struct __attribute__((packed, aligned(2))) {
 	uint16_t lockfree;
 	uint8_t patchstatus;
 	uint8_t enable;
-	uint8_t reserved[4]; /* pad structure to be 16 bytes, must be 0 */
+	uint16_t version;    /* resident's version, major << 8 | minor */
+	uint8_t reserved[2]; /* pad structure to be 16 bytes, must be 0 */
 } status_struct;
 
 extern void asm_get_status(uint16_t mpx, status_struct * s) NON_RES_TEXT;
@@ -161,6 +162,7 @@ static int displaystatus(uint16_t mpx) {
 		return 1;
 	}
 	asm_get_status(mpx, &s);
+	print_status_message(MSG_residentversion, s.version >> 8, s.version & 0xFF);
 	switch (s.patchstatus) {
 	  case 0:
 		print_status_message(MSG_patchstatus_notsupported);
@@ -507,6 +509,7 @@ int main(int argc, char **argv) {
 	/* enable(); */
 
 		/* Let them know we're installed. */
+	print_status_message(MSG_version, share_version >> 8, share_version & 0xFF);
 	print_program_message(MSG_installed);
 	if (statusrequested) {
 		(void)displaystatus(amisnum);

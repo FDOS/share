@@ -19,6 +19,7 @@
 
 
 %include "segs.inc"
+%include "version.inc"
 
 s.text.resident ; start of s.text
 extern startup
@@ -29,6 +30,12 @@ entry:
 %endif
 jmp startup
 db "FD SHARE", 26,0
+; for version 1.11+, version always stored here in binary
+; this is same version returned in AMIS installation check
+; for resident version check and version displayed on startup
+db "VER"
+global _share_version
+_share_version: dw SHARE_VERSION
 
 ; resident variables are stored in TEXT segment
 

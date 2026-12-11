@@ -178,7 +178,8 @@ ssLockSize:	resw 1
 ssLockFree:	resw 1
 ssPatchStatus:	resb 1
 ssEnable:	resb 1
-ssReserved: resb 4
+ssVersion:	resw 1		; AMIS installation check CX
+ssReserved: resb 2
 	endstruc
 
 
@@ -208,6 +209,14 @@ _asm_get_status:
 	xchg al, ah		; ah = multiplex number
 	test al, al		; is it valid ?
 	jnz .ret		; no -->
+
+	push ax
+	push di
+	mov al, 00h		; AMIS installation check: cx = resident's version
+	int 2Dh
+	pop di
+	mov word [di + ssVersion], cx
+	pop ax			; ah = multiplex number
 
 	mov al, 21h
 	int 2Dh

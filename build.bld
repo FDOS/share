@@ -96,7 +96,7 @@ executable share
         source   ../kitten/kitten.c
     endif
     source       sharemsg.c
-    # segs.inc, amis.mac, lmul.inc (src); lmacros3.mac; kitten.h, tnyprntf.h
+    # segs.inc, version.inc, amis.mac, lmul.inc (src); lmacros3.mac; kitten.h, tnyprntf.h
     # (include_dir is relative to the project directory, not source_dir)
     include_dir  [src lmacros kitten tnyprntf]
     if family $(CC) = watcom

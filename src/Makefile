@@ -170,6 +170,7 @@ kitten.$(O): ../kitten/kitten.c ../kitten/kitten.h $(CDEPS)
 	$(COMPILE) ../kitten/kitten.c
 
 $(addsuffix .$(O),startup amisstub dossup amishelp): segs.inc
+startup.$(O) amisstub.$(O): version.inc
 amisstub.$(O) amishelp.$(O): amis.mac
 dossup.$(O): ldivmodu.inc lmul.inc
 $(addsuffix .$(O),sharetsr clib shareprg sharemsg): share.h

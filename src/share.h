@@ -171,6 +171,12 @@ extern lock_t *lock_table RES_DATA;
 
 extern uint16_t dos6_compat RES_DATA; /* 0 = DOS 7/Win95; 1 = DOS 2 through 6.x sharing rules */
 
+/* startup.asm, from version.inc: major << 8 | minor */
+#if defined(__WATCOMC__)
+#pragma aux share_version "_*"
+#endif
+extern const uint16_t share_version RES_DATA;
+
 void cleartable_stayresident(unsigned short paras);
 
 
@@ -211,6 +217,8 @@ void cleartable_stayresident(unsigned short paras);
 #define MSG_patched_itself 7
 #define MSG_filetable 8
 #define MSG_filetable_disabled 9
+#define MSG_version 10
+#define MSG_residentversion 11
 
 
 #pragma pack()  /* restore to default packing to avoid warnings on Borland compilers */

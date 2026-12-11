@@ -33,7 +33,7 @@ Alternate Multiplex Interrupt Supported Int2D functions:
 AMIS - Installation check
 INP:	al = 00h
 OUT:	al = 0FFh
-	cx = Private version number (currently 010Ah)
+	cx = Private version number (major << 8 | minor, from version.inc)
 	dx:di-> signature: "DOS-C   ","SHARE   "
 
 AMIS - Get private entry point - NOP: no private entry point
@@ -111,6 +111,7 @@ OUT:	al = 00h
 
 %include "lmacros3.mac"
 %include "amis.mac"
+%include "version.inc"
 
 	numdef SUPPORTGENERALUNINSTALLER, 1
 
@@ -363,7 +364,7 @@ _amisnum equ $-1				; AMIS multiplex number (data for cmp opcode)
 
 .installationcheck:
 	dec al						; (= FFh) show we're here
-	mov cx, 10Ah				; = version
+	mov cx, SHARE_VERSION			; = version (version.inc)
 	mov di, amissig				; dx:di -> AMIS signature strings of this program
 .iret_dx_cs:
 	mov dx, cs
