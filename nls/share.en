@@ -46,3 +46,5 @@
 2.7:Resident patched the share_installed byte of old FreeDOS kernel to zero.\n
 2.8:File table: %u free / %u total, lock table: %u free / %u total\n
 2.9:File table: %u total, lock table: %u total\n
+2.10:FreeDOS SHARE version %u.%02u\n
+2.11:Resident version: %u.%02u\n

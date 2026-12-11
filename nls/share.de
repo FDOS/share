@@ -44,3 +44,5 @@
 2.7:Das Byte share_installed des alten FreeDOS-Kernels wurde durch Resident auf Null gesetzt.\n
 2.8:Dateitabelle: %u frei / %u gesamt, Sperrtabelle: %u frei / %u gesamt\n
 2.9:Dateitabelle: %u gesamt, Sperrtabelle: %u gesamt\n
+2.10:FreeDOS SHARE Version %u.%02u\n
+2.11:Residente Version: %u.%02u\n

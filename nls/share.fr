@@ -45,3 +45,5 @@
 2.7:Le résident à patché l'octet share_installed de l'ancien noyau en zéro.\n
 2.8:Table de fichiers : %u libre / %u total, table verrous: %u libre / %u total\n
 2.9:Tableau de fichiers : %u au total, tableau des verrouillages : %u au total\n
+2.10:FreeDOS SHARE version %u.%02u\n
+2.11:Version résidente : %u.%02u\n

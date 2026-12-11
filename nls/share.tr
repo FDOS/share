@@ -45,3 +45,5 @@
 2.7:Yerleşik eski çekirdeğin share_installed baytını sıfır olarak yamaladı.\n
 2.8:Dosya tablosu: %u boş / %u toplam, kilit tablosu: %u boş / %u toplam\n
 2.9:Dosya tablosu: %u toplam, kilit tablosu: %u toplam\n
+2.10:FreeDOS SHARE sürüm %u.%02u\n
+2.11:Yerleşik sürüm: %u.%02u\n
